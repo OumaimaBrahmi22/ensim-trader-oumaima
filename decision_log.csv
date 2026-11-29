@@ -29,3 +29,6 @@ updated_at,product,price,signal,reason
 2026-11-29T11:05:50Z,A,5.5661,-1.0,"price high (z=1.20) -> sell, expect return to average"
 2026-11-29T11:05:50Z,B,12.5539,0.029,"uptrend (+7.5%) -> keep core position"
 2026-11-29T11:05:50Z,C,0.8123,-1.0,"downtrend (-10.1% per wave) -> hold nothing"
+2026-11-29T19:27:32Z,A,5.4189,0.0,"price normal (z=0.91) -> keep position"
+2026-11-29T19:27:32Z,B,12.914,-0.094,"uptrend + spike (z=1.35) -> trim to core"
+2026-11-29T19:27:32Z,C,0.8268,-1.0,"downtrend (-10.2% per wave) -> hold nothing"
