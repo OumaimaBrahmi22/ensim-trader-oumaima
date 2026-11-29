@@ -23,3 +23,6 @@ updated_at,product,price,signal,reason
 2026-11-28T21:49:01Z,A,5.3968,0.0,"price normal (z=0.86) -> keep position"
 2026-11-28T21:49:01Z,B,12.5694,-0.83,"uptrend + spike (z=1.02) -> trim to core"
 2026-11-28T21:49:01Z,C,0.8246,-1.0,"downtrend (-9.9% per wave) -> hold nothing"
+2026-11-29T02:43:00Z,A,5.4526,0.0,"price normal (z=0.97) -> keep position"
+2026-11-29T02:43:00Z,B,12.5551,0.0,"uptrend (+6.9%) -> keep core position"
+2026-11-29T02:43:00Z,C,0.8055,-1.0,"downtrend (-10.0% per wave) -> hold nothing"
