@@ -3,186 +3,494 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trading dashboard — Oumayma Brahmi</title>
+<title>Trading Decision Dashboard — Oumayma Brahmi</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1f2328; }
-  header { padding: 20px 28px 4px; }
-  h1 { margin: 0; font-size: 22px; }
-  .sub { color: #656d76; font-size: 13px; margin-top: 4px; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 16px 28px; }
-  .kpi { background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-  .kpi .label { font-size: 12px; color: #656d76; }
-  .kpi .value { font-size: 22px; font-weight: 600; margin-top: 4px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; padding: 0 28px 16px; }
-  .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-  .card h2 { font-size: 15px; margin: 0 0 2px; }
-  .card .q { font-size: 12px; color: #656d76; margin-bottom: 10px; }
-  .signals { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; padding: 0 28px 16px; }
+  :root {
+    --page: #0b1020; --surface: #131a2a; --surface-2: #1a2236; --ink: #e8ecf4; --ink-2: #8d98ad;
+    --grid: #232c40; --axis: #36415a; --border: rgba(255,255,255,0.07);
+    --me: #338ced; --rt: #e76624; --rb: #00a888; --rs: #d28e05; --hold: #7d889c;
+    --good: #53c556; --bad: #eb6263; --good-bg: rgba(83,197,86,0.14); --bad-bg: rgba(235,98,99,0.14); --neutral-bg: rgba(255,255,255,0.06);
+    --cash: #56627a; --pa: #338ced; --pb: #9887ef; --pc: #e24d8b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 10% -10%, rgba(51,140,237,0.16), transparent 60%), radial-gradient(900px 500px at 100% 0%, rgba(152,135,239,0.12), transparent 60%), var(--page); background-attachment: fixed; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 28px 28px 48px; }
+
+  /* header */
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+  h1 { font-size: 28px; margin: 4px 0 0; font-weight: 700; background: linear-gradient(90deg, #ffffff, #b9c9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .meta { font-size: 13px; color: var(--ink-2); text-align: right; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #53c556; box-shadow: 0 0 10px #53c556; animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  /* sections */
+  section { margin-top: 32px; }
+  .section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .step { font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #338ced, #9887ef); border-radius: 999px; padding: 2px 9px; }
+  h2 { font-size: 18px; margin: 0; font-weight: 650; }
+  .question { font-size: 13.5px; color: var(--ink-2); margin: 2px 0 14px; }
+  .tag { font-size: 11px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; }
+
+  .card { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+  .card h3 { font-size: 14px; margin: 0 0 2px; font-weight: 600; }
+  .card .sub { font-size: 12.5px; color: var(--ink-2); margin-bottom: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  @media (max-width: 560px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* hero + tiles */
+  .hero-row { display: grid; grid-template-columns: minmax(280px, 1.2fr) 2fr; gap: 16px; }
+  @media (max-width: 900px) { .hero-row { grid-template-columns: 1fr; } }
+  .hero .label { font-size: 13px; color: var(--ink-2); }
+  .hero .value { font-size: 56px; font-weight: 700; text-shadow: 0 0 28px rgba(51,140,237,0.45); line-height: 1.1; margin: 6px 0; }
+  .hero .ctx { font-size: 13px; color: var(--ink-2); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+  .tile .label { font-size: 12.5px; color: var(--ink-2); }
+  .tile .value { font-size: 24px; font-weight: 650; margin-top: 4px; }
+  .delta { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 2px 7px; margin-top: 6px; }
+  .delta.up { color: var(--good); background: var(--good-bg); }
+  .delta.down { color: var(--bad); background: var(--bad-bg); }
+  .delta.flat { color: var(--ink-2); background: var(--neutral-bg); }
+
+  /* allocation bar */
+  .alloc { display: flex; height: 22px; border-radius: 6px; overflow: hidden; gap: 2px; background: transparent; margin: 6px 0 10px; }
+  .alloc div { height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+
+  /* tables */
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eaecef; }
-  th { color: #656d76; font-weight: 500; }
-  .buy { color: #1a7f37; font-weight: 600; } .sell { color: #cf222e; font-weight: 600; }
-  .wrap { padding: 0 28px 28px; }
-  .err { color: #cf222e; padding: 0 28px; }
+  th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 8px 10px; border-bottom: 1px solid var(--axis); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; }
+  tr.me td { font-weight: 650; background: rgba(51,140,237,0.12); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+
+  /* signal cards */
+  .sig-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .action { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 4px 9px; white-space: nowrap; }
+  .action.buy { color: var(--good); background: var(--good-bg); }
+  .action.sell { color: var(--bad); background: var(--bad-bg); }
+  .action.hold { color: var(--ink-2); background: var(--neutral-bg); }
+  .gauge { position: relative; height: 8px; border-radius: 999px; margin: 14px 0 4px;
+    background: linear-gradient(90deg, rgba(83,197,86,.45) 0%, rgba(83,197,86,.45) 35%, rgba(255,255,255,.12) 35%, rgba(255,255,255,.12) 65%, rgba(235,98,99,.45) 65%, rgba(235,98,99,.45) 100%); }
+  .gauge .dot { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--me); transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(51,140,237,.25), 0 0 12px rgba(51,140,237,.6); }
+  .gauge-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); }
+  .facts { display: flex; gap: 18px; font-size: 12.5px; color: var(--ink-2); margin: 10px 0 8px; flex-wrap: wrap; }
+  .facts b { color: var(--ink); font-weight: 600; }
+  .rule { font-size: 12.5px; color: var(--ink-2); border-left: 3px solid var(--grid); padding-left: 10px; margin-top: 10px; }
+
+  /* log */
+  .filters { display: flex; gap: 6px; margin-bottom: 10px; }
+  .filters button { font: inherit; font-size: 12.5px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 5px 12px; cursor: pointer; color: var(--ink-2); }
+  .filters button.on { background: var(--me); color: #fff; border-color: var(--me); }
+  .badge { font-size: 11.5px; font-weight: 700; border-radius: 5px; padding: 2px 7px; }
+  .badge.buy { color: var(--good); background: var(--good-bg); }
+  .badge.sell { color: var(--bad); background: var(--bad-bg); }
+  .badge.hold { color: var(--ink-2); background: var(--neutral-bg); }
+  .scroll { max-height: 420px; overflow: auto; }
+
+  .empty { font-size: 13px; color: var(--ink-2); background: rgba(255,255,255,0.03); border: 1px dashed var(--axis); border-radius: 10px; padding: 18px; text-align: center; }
+  .err { color: var(--bad); font-size: 13px; margin-top: 8px; }
+  code { color: #b9c9ff; background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; }
+  footer { margin-top: 40px; font-size: 12px; color: var(--ink-2); line-height: 1.6; border-top: 1px solid var(--grid); padding-top: 16px; }
+  canvas { max-width: 100%; }
 </style>
 </head>
 <body>
+<div class="container">
+
 <header>
-  <h1>Trading dashboard — Oumayma Brahmi</h1>
-  <div class="sub" id="updated">Loading…</div>
+  <div>
+    <div class="eyebrow">ENSIM Trade Center · Business Intelligence · Trader e2606220</div>
+    <h1>Trading Decision Dashboard — Oumayma Brahmi</h1>
+  </div>
+  <div class="meta"><span class="live">Live</span><br><span id="stamp">Loading data…</span></div>
 </header>
 <div class="err" id="err"></div>
 
-<!-- Headline KPIs -->
-<section class="kpis">
-  <div class="kpi"><div class="label">My total value</div><div class="value" id="k-value">–</div></div>
-  <div class="kpi"><div class="label">Rank (out of all traders)</div><div class="value" id="k-rank">–</div></div>
-  <div class="kpi"><div class="label">Gap vs random trader</div><div class="value" id="k-gap">–</div></div>
-  <div class="kpi"><div class="label">Max drawdown (recorded period)</div><div class="value" id="k-dd">–</div></div>
+<!-- ============ 1. WHERE I STAND ============ -->
+<section>
+  <div class="section-head"><span class="step">1</span><h2>Where do I stand right now?</h2><span class="tag">LIVE</span></div>
+  <p class="question">My portfolio value and position compared with every trader and the three random baselines.</p>
+
+  <div class="hero-row">
+    <div class="card hero">
+      <div class="label">My total portfolio value</div>
+      <div class="value" id="hero">–</div>
+      <div id="hero-delta"></div>
+      <div class="ctx" id="hero-ctx"></div>
+      <div style="margin-top:18px">
+        <div class="label" style="font-size:12.5px;color:var(--ink-2)">Current allocation</div>
+        <div class="alloc" id="alloc"></div>
+        <div class="legend" id="alloc-legend"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Leaderboard</h3>
+      <div class="sub">Total value of every trader. Me in blue, random baselines in their own colors.</div>
+      <div style="position:relative;height:330px"><canvas id="board"></canvas></div>
+    </div>
+  </div>
+  <div class="tiles" style="margin-top:16px">
+    <div class="tile"><div class="label">Rank</div><div class="value" id="t-rank">–</div><div id="t-rank-d"></div></div>
+    <div class="tile"><div class="label">vs random trader</div><div class="value" id="t-rt">–</div><div id="t-rt-d"></div></div>
+    <div class="tile"><div class="label">vs random buyer</div><div class="value" id="t-rb">–</div><div id="t-rb-d"></div></div>
+    <div class="tile"><div class="label">vs random seller</div><div class="value" id="t-rs">–</div><div id="t-rs-d"></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card">
+      <h3>Live performance vs baselines</h3>
+      <div class="sub">Total value at each recorded market tick (recording started 30 Nov 2026).</div>
+      <div id="live-perf-wrap"><canvas id="livePerf"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Live risk — drawdown</h3>
+      <div class="sub">How far my value is below its own best level so far. Closer to 0 is safer.</div>
+      <div id="live-dd-wrap"><canvas id="liveDD"></canvas></div>
+    </div>
+  </div>
 </section>
 
-<!-- 1. Performance + 2. Risk -->
-<section class="grid">
-  <div class="card">
-    <h2>1 · Performance vs baselines</h2>
-    <div class="q">Am I doing better than the 3 random traders? If my line falls below them, my strategy needs revisiting.</div>
-    <canvas id="perf"></canvas>
+<!-- ============ 2. DOES THE STRATEGY WORK ============ -->
+<section>
+  <div class="section-head"><span class="step">2</span><h2>Does my strategy work?</h2><span class="tag">SIMULATED</span></div>
+  <p class="question">Backtest: my exact rules replayed on the full price history, starting from the real initial portfolio (1,000 cash + 1,000 units of A, B and C). Random baselines are averaged over 30 runs.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Portfolio value, indexed (start = 100)</h3>
+      <div class="sub">Above the other lines = my rules beat that baseline.</div>
+      <canvas id="btPerf"></canvas>
+    </div>
+    <div class="card">
+      <h3>Drawdown over time</h3>
+      <div class="sub">Depth of losses from each strategy's own peak. My strategy vs doing nothing.</div>
+      <canvas id="btDD"></canvas>
+    </div>
   </div>
-  <div class="card">
-    <h2>2 · Risk — drawdown</h2>
-    <div class="q">How far am I below my own best value? A deep drop means I'm taking too much risk.</div>
-    <canvas id="risk"></canvas>
+  <div class="card" style="margin-top:16px">
+    <h3>Return vs risk — the trade-off</h3>
+    <div class="sub">Return alone is not the goal: the best strategy earns more <i>and</i> loses less on the way.</div>
+    <table>
+      <thead><tr><th>Strategy</th><th class="num">Final value</th><th class="num">Return</th><th class="num">Max drawdown</th><th class="num">Volatility / tick</th><th class="num">Return ÷ drawdown</th></tr></thead>
+      <tbody id="bt-table"></tbody>
+    </table>
   </div>
 </section>
 
-<!-- 3. Product-level signal -->
-<section class="signals">
-  <div class="card"><h2>3 · Signal — A</h2><div class="q">Mean-reversion: buy below the lower band, sell above the upper band.</div><canvas id="sigA"></canvas></div>
-  <div class="card"><h2>3 · Signal — B</h2><div class="q">Uptrend: keep a core position, buy dips below the lower band.</div><canvas id="sigB"></canvas></div>
-  <div class="card"><h2>3 · Signal — C</h2><div class="q">Downtrend: stay out while the average keeps falling.</div><canvas id="sigC"></canvas></div>
+<!-- ============ 3. WHAT THE ALGORITHM SEES ============ -->
+<section>
+  <div class="section-head"><span class="step">3</span><h2>What is my algorithm seeing right now?</h2><span class="tag">LIVE</span></div>
+  <p class="question">Each product has its own rule, chosen from how its price behaves. The gauge shows where today's price sits inside its normal range.</p>
+  <div class="grid-3" id="signals"></div>
 </section>
 
-<!-- 4. Decision log -->
-<section class="wrap">
+<!-- ============ 4. DECISION LOG ============ -->
+<section>
+  <div class="section-head"><span class="step">4</span><h2>What did I decide, and why?</h2><span class="tag">LIVE</span></div>
+  <p class="question">Every decision written by the algorithm, with its reason, newest first.</p>
   <div class="card">
-    <h2>4 · Decision log</h2>
-    <div class="q">What my algorithm decided at each run, and why (latest first).</div>
-    <table><thead><tr><th>Time (UTC)</th><th>Product</th><th>Price</th><th>Decision</th><th>Reason</th></tr></thead>
-    <tbody id="log"></tbody></table>
+    <div class="filters" id="filters">
+      <button class="on" data-p="all">All</button><button data-p="A">A</button><button data-p="B">B</button><button data-p="C">C</button><button data-p="trades">Trades only</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Time (UTC)</th><th>Product</th><th class="num">Price</th><th>Decision</th><th>Reason</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table></div>
   </div>
 </section>
+
+<footer>
+  <b>Data sources.</b> Prices: organizer's <code>market.json</code>. Rankings: organizer's <code>leaderboard.json</code>. Holdings: my <code>holdings.json</code>.
+  Live history and decision log: recorded by my own GitHub Action (<code>value_history.csv</code>, <code>decision_log.csv</code>).<br>
+  <b>Method.</b> Bollinger position z = (price − average) ÷ standard deviation over one full price wave (48 ticks for A and B, 24 for C).
+  Long-term trend = average of the last 96 ticks vs the 96 before. Max 50% of wealth per product; never sell more than held; 50 cash reserve.<br>
+  <b>Caveat.</b> Section 2 is a simulation on past prices with the same rules that were tuned on them, so it is optimistic. Section 1 is the real, live result.
+</footer>
+</div>
 
 <script>
-const REPO = "https://raw.githubusercontent.com/OumaimaBrahmi22/ensim-trader-oumaima/main/";
-const MARKET_URL = "https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/docs/data/market.json";
-const LEADERBOARD_URL = "https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/docs/data/leaderboard.json";
+/* ---------------- configuration (mirrors scripts/algorithm.py) ---------------- */
 const MY_ID = "e2606220";
-const WINDOW = { A: 48, B: 48, C: 24 };   // same settings as scripts/algorithm.py
-const K = 1.0;
-const SHOW = 150;                         // ticks shown on signal charts
+const REPO = "https://raw.githubusercontent.com/OumaimaBrahmi22/ensim-trader-oumaima/main/";
+const ORG = "https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/";
+const MARKET_URL = ORG + "docs/data/market.json";
+const LEADERBOARD_URL = ORG + "docs/data/leaderboard.json";
+const HOLDINGS_URL = ORG + "traders/" + MY_ID + "/holdings.json";
+const WINDOW = { A: 48, B: 48, C: 24 }, TREND_WINDOW = 96, K = 0.75;
+const MAX_SHARE = { A: 0.5, B: 0.5, C: 0.0 }, RESERVE = 50;
+const P = ["A", "B", "C"];
 
-const COLORS = { me: "#0969da", random_trader: "#bf8700", random_buyer: "#1a7f37", random_seller: "#cf222e" };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { me: css("--me"), random_trader: css("--rt"), random_buyer: css("--rb"), random_seller: css("--rs"), hold: css("--hold"),
+            ink2: css("--ink-2"), grid: css("--grid"), axis: css("--axis"), bad: css("--bad"), good: css("--good") };
+const LABEL = { me: "Me", random_trader: "Random trader", random_buyer: "Random buyer", random_seller: "Random seller", hold: "Do nothing" };
 
-const nocache = u => u + (u.includes("?") ? "&" : "?") + "t=" + Date.now();
-const getJSON = u => fetch(nocache(u)).then(r => { if (!r.ok) throw new Error(u + " → " + r.status); return r.json(); });
+Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = C.ink2;
+Chart.defaults.borderColor = C.grid;
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.boxHeight = 10;
+Chart.defaults.plugins.legend.labels.useBorderRadius = true;
+Chart.defaults.plugins.legend.labels.borderRadius = 3;
+Chart.defaults.plugins.tooltip.backgroundColor = "#0b1020"; Chart.defaults.plugins.tooltip.borderColor = "#36415a"; Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.elements.point.radius = 0;
+Chart.defaults.elements.point.hoverRadius = 5;
+Chart.defaults.elements.line.borderWidth = 2;
+
+/* ---------------- helpers ---------------- */
+const nocache = u => u + "?t=" + Date.now();
+const getJSON = u => fetch(nocache(u)).then(r => { if (!r.ok) throw new Error(u.split("/").pop() + " → HTTP " + r.status); return r.json(); });
 const getText = u => fetch(nocache(u)).then(r => r.ok ? r.text() : "");
-
-function parseCSV(text) {
-  const rows = [];
-  for (const line of text.trim().split("\n")) {
-    if (!line) continue;
-    const cells = []; let cur = "", q = false;
-    for (const ch of line) {
-      if (ch === '"') q = !q;
-      else if (ch === "," && !q) { cells.push(cur); cur = ""; }
-      else cur += ch;
-    }
-    cells.push(cur); rows.push(cells);
-  }
-  const head = rows.shift() || [];
-  return rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
-}
 const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
 const std = xs => { const m = mean(xs); return Math.sqrt(mean(xs.map(x => (x - m) ** 2))); };
-const fmt = v => v.toLocaleString("en-US", { maximumFractionDigits: 0 });
+const clip = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
+const fmt = v => Math.round(v).toLocaleString("en-US");
+const signed = v => (v >= 0 ? "+" : "−") + fmt(Math.abs(v));
+const pct = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%";
 const shortTime = s => s.replace("T", " ").slice(5, 16);
+function delta(el, v, text, upIsGood = true) {
+  const dir = Math.abs(v) < 1e-9 ? "flat" : ((v > 0) === upIsGood ? "up" : "down");
+  const arrow = v > 0 ? "▲" : v < 0 ? "▼" : "■";
+  el.innerHTML = `<span class="delta ${dir}">${arrow} ${text}</span>`;
+}
+function parseCSV(text) {
+  const lines = text.trim().split("\n").filter(Boolean);
+  const split = line => { const out = []; let cur = "", q = false;
+    for (const ch of line) { if (ch === '"') q = !q; else if (ch === "," && !q) { out.push(cur); cur = ""; } else cur += ch; }
+    out.push(cur); return out; };
+  const head = split(lines.shift() || "");
+  return lines.map(l => { const c = split(l); return Object.fromEntries(head.map((h, i) => [h, c[i]])); });
+}
+const lineOpts = (yTitle, extra = {}) => ({
+  responsive: true, interaction: { mode: "index", intersect: false },
+  plugins: { legend: { position: "top", align: "start" } },
+  scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+            y: { title: { display: true, text: yTitle }, border: { display: false } } }, ...extra });
 
-function perfChart(hist) {
-  const labels = hist.map(r => shortTime(r.generated_at));
-  const ds = Object.keys(COLORS).map(k => ({
-    label: k === "me" ? "Me" : k.replace("_", " "),
-    data: hist.map(r => +r[k]), borderColor: COLORS[k], backgroundColor: COLORS[k],
-    borderWidth: k === "me" ? 3 : 1.5, pointRadius: 0, tension: .2
-  }));
-  new Chart(perf, { type: "line", data: { labels, datasets: ds },
-    options: { interaction: { mode: "index", intersect: false }, scales: { y: { title: { display: true, text: "Total value" } } } } });
+/* ---------------- strategy (same rules as algorithm.py) ---------------- */
+function targetShare(prices, p, cur) {
+  const w = WINDOW[p];
+  if (prices.length < 2 * w) return { share: 0, z: null, trend: null };
+  const r = prices.slice(-w), avg = mean(r), sd = std(r);
+  if (sd === 0) return { share: cur, z: 0, trend: null };
+  const z = (prices[prices.length - 1] - avg) / sd, cap = MAX_SHARE[p];
+  if (p === "A") return { share: z < -K ? cap : z > K ? 0 : cur, z, trend: null, avg, sd };
+  const tw = TREND_WINDOW;
+  if (prices.length < 2 * tw) return { share: cur, z, trend: null, avg, sd };
+  const trend = (mean(prices.slice(-tw)) - mean(prices.slice(-2 * tw, -tw))) / avg;
+  return { share: trend <= 0 ? 0 : cap, z, trend, avg, sd };
 }
 
-function riskChart(hist) {
-  let peak = -Infinity, maxDD = 0;
-  const dd = hist.map(r => { const v = +r.me; peak = Math.max(peak, v); const d = (v - peak) / peak * 100; maxDD = Math.min(maxDD, d); return d; });
-  document.getElementById("k-dd").textContent = maxDD.toFixed(1) + " %";
-  new Chart(risk, { type: "line",
-    data: { labels: hist.map(r => shortTime(r.generated_at)),
-      datasets: [{ label: "Drawdown (%)", data: dd, borderColor: "#cf222e", backgroundColor: "rgba(207,34,46,.12)", fill: true, pointRadius: 0 }] },
-    options: { plugins: { legend: { display: false } }, scales: { y: { max: 0, title: { display: true, text: "% below my peak" } } } } });
-}
-
-function signalChart(canvasId, product, history) {
-  const prices = history.map(r => r[product]);
-  const w = WINDOW[product];
-  const mid = [], up = [], low = [];
-  prices.forEach((_, i) => {
-    if (i + 1 < w) { mid.push(null); up.push(null); low.push(null); return; }
-    const win = prices.slice(i + 1 - w, i + 1), m = mean(win), s = std(win);
-    mid.push(m); up.push(m + K * s); low.push(m - K * s);
+/* run one strategy on the price history; policy(t, p, ctx) -> raw signal */
+function simulate(history, policy) {
+  let money = 1000; const hold = { A: 1000, B: 1000, C: 1000 }; const vals = [];
+  const series = { A: [], B: [], C: [] };
+  history.forEach((row, t) => {
+    P.forEach(p => series[p].push(row[p]));
+    const total = money + P.reduce((s, p) => s + hold[p] * row[p], 0);
+    let left = money;
+    P.forEach(p => {
+      const price = row[p];
+      let s = policy(series[p], p, { hold, total, price });
+      if (s > 0) s = left <= RESERVE ? 0 : Math.min(s, Math.round((left - RESERVE) / price / 100 * 1000) / 1000);
+      let u = 100 * Math.round(s * 1000) / 1000;
+      if (u < 0) u = Math.max(u, -hold[p]);
+      money -= u * price; if (u > 0) left -= u * price; hold[p] += u;
+    });
+    vals.push(money + P.reduce((s, p) => s + hold[p] * row[p], 0));
   });
-  const cut = a => a.slice(-SHOW);
-  const labels = cut(history.map(r => r.t));
-  new Chart(document.getElementById(canvasId), { type: "line",
-    data: { labels, datasets: [
-      { label: "Price", data: cut(prices), borderColor: "#1f2328", borderWidth: 2, pointRadius: 0 },
-      { label: `Average (${w})`, data: cut(mid), borderColor: "#0969da", borderWidth: 1.5, pointRadius: 0 },
-      { label: "Upper band", data: cut(up), borderColor: "#cf222e", borderDash: [4, 4], borderWidth: 1, pointRadius: 0 },
-      { label: "Lower band", data: cut(low), borderColor: "#1a7f37", borderDash: [4, 4], borderWidth: 1, pointRadius: 0 } ] },
-    options: { interaction: { mode: "index", intersect: false }, plugins: { legend: { labels: { boxWidth: 12 } } }, scales: { x: { title: { display: true, text: "tick" } } } } });
+  return vals;
+}
+const myPolicy = (prices, p, { hold, total, price }) => {
+  const cur = hold[p] * price / total;
+  const { share } = targetShare(prices, p, cur);
+  let s = clip((share * total / price - hold[p]) / 100);
+  if (Math.abs(s) < 0.01) s = 0;
+  if (s < 0) s = Math.max(s, -hold[p] / 100);
+  return s;
+};
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function randomAvg(history, lo, hi, runs = 30) {
+  const acc = new Array(history.length).fill(0);
+  for (let k = 0; k < runs; k++) { const r = rng(1000 + k);
+    simulate(history, () => lo + (hi - lo) * r()).forEach((v, i) => acc[i] += v / runs); }
+  return acc;
+}
+function stats(vals) {
+  let peak = -Infinity, mdd = 0; const dd = vals.map(v => { peak = Math.max(peak, v); const d = (v - peak) / peak * 100; mdd = Math.min(mdd, d); return d; });
+  const rets = vals.slice(1).map((v, i) => v / vals[i] - 1);
+  return { final: vals[vals.length - 1], ret: (vals[vals.length - 1] / vals[0] - 1) * 100, mdd, vol: std(rets) * 100, dd };
 }
 
-function logTable(rows) {
-  const body = document.getElementById("log");
-  const latest = rows.slice(-60).reverse();
-  if (!latest.length) { body.innerHTML = '<tr><td colspan="5">No decisions recorded yet.</td></tr>'; return; }
-  body.innerHTML = latest.map(r => {
-    const s = +r.signal, cls = s > 0 ? "buy" : s < 0 ? "sell" : "";
-    const txt = s > 0 ? `BUY ${Math.round(s * 100)}` : s < 0 ? `SELL ${Math.round(-s * 100)}` : "hold";
-    return `<tr><td>${shortTime(r.updated_at)}</td><td>${r.product}</td><td>${(+r.price).toFixed(3)}</td><td class="${cls}">${txt}</td><td>${r.reason}</td></tr>`;
+/* ---------------- section 1: live ---------------- */
+function renderLive(board, holdings, market, hist) {
+  const lb = board.leaderboard, idx = lb.findIndex(r => r.id === MY_ID), me = lb[idx];
+  const by = id => lb.find(r => r.id === id);
+  document.getElementById("stamp").textContent = "Market updated " + board.generated_at.replace("T", " ").slice(0, 16) + " UTC";
+  if (!me) throw new Error("trader " + MY_ID + " not found in leaderboard");
+
+  document.getElementById("hero").textContent = fmt(me.total_value);
+  const median = [...lb].map(r => r.total_value).sort((a, b) => a - b)[Math.floor(lb.length / 2)];
+  delta(document.getElementById("hero-delta"), me.total_value - median, signed(me.total_value - median) + " vs median trader");
+  document.getElementById("hero-ctx").textContent = `Leader: ${fmt(lb[0].total_value)} · Median: ${fmt(median)}`;
+
+  document.getElementById("t-rank").textContent = `${idx + 1} / ${lb.length}`;
+  document.getElementById("t-rank-d").innerHTML = `<span class="delta flat">${lb.filter(r => r.baseline).filter(r => r.total_value < me.total_value).length} of 3 baselines beaten</span>`;
+  [["random_trader", "t-rt"], ["random_buyer", "t-rb"], ["random_seller", "t-rs"]].forEach(([id, el]) => {
+    const g = me.total_value - by(id).total_value;
+    document.getElementById(el).textContent = signed(g);
+    delta(document.getElementById(el + "-d"), g, g >= 0 ? "ahead" : "behind");
+  });
+
+  // allocation
+  const last = market.history[market.history.length - 1];
+  const prod = holdings.products || holdings;
+  const parts = [["Cash", holdings.money, "--cash"], ...P.map(p => [p, (+prod[p] || 0) * last[p], "--p" + p.toLowerCase()])];
+  const tot = parts.reduce((s, x) => s + x[1], 0);
+  document.getElementById("alloc").innerHTML = parts.filter(x => x[1] > 0).map(x => `<div title="${x[0]}: ${fmt(x[1])}" style="width:${x[1] / tot * 100}%;background:var(${x[2]})"></div>`).join("");
+  document.getElementById("alloc-legend").innerHTML = parts.map(x => `<span style="--c:var(${x[2]})">${x[0]} ${(x[1] / tot * 100).toFixed(0)}%</span>`).join("");
+
+  // leaderboard bars
+  const colorFor = r => r.id === MY_ID ? C.me : C[r.id] || "#3a4560";
+  new Chart(document.getElementById("board"), { type: "bar",
+    data: { labels: lb.map(r => r.id === MY_ID ? "▶ Me" : r.baseline ? LABEL[r.id] : r.name),
+      datasets: [{ data: lb.map(r => r.total_value), backgroundColor: lb.map(colorFor), borderRadius: 4, borderSkipped: "start", barPercentage: 0.8, categoryPercentage: 0.9 }] },
+    options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: c => " " + fmt(c.parsed.x) } } },
+      scales: { x: { min: Math.floor(Math.min(...lb.map(r => r.total_value)) / 500) * 500 - 500, grid: { color: C.grid }, border: { display: false }, ticks: { callback: v => fmt(v) } },
+                y: { grid: { display: false }, ticks: { autoSkip: false, font: ctx => ({ size: 11, weight: lb[ctx.index] && lb[ctx.index].id === MY_ID ? "700" : "400" }),
+                  color: ctx => lb[ctx.index] && lb[ctx.index].id === MY_ID ? C.me : C.ink2 } } } } });
+
+  // live history
+  if (hist.length < 2) {
+    const msg = `<div class="empty">Collecting live history — ${hist.length} market tick recorded so far.<br>The curve appears after the next tick (the organizer's repo keeps no past values, so I record them myself).</div>`;
+    document.getElementById("live-perf-wrap").innerHTML = msg;
+    document.getElementById("live-dd-wrap").innerHTML = msg;
+    return;
+  }
+  const labels = hist.map(r => shortTime(r.generated_at));
+  new Chart(document.getElementById("livePerf"), { type: "line",
+    data: { labels, datasets: ["me", "random_trader", "random_buyer", "random_seller"].map(k => ({
+      label: LABEL[k], data: hist.map(r => +r[k]), borderColor: C[k], backgroundColor: C[k],
+      borderWidth: k === "me" ? 3 : 2, pointRadius: hist.length < 15 ? 3 : 0 })) },
+    options: lineOpts("Total value", { scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => fmt(v) } } } }) });
+  const st = stats(hist.map(r => +r.me));
+  new Chart(document.getElementById("liveDD"), { type: "line",
+    data: { labels, datasets: [{ label: "Me", data: st.dd, borderColor: C.bad, backgroundColor: C.bad + "22", fill: true, pointRadius: hist.length < 15 ? 3 : 0 }] },
+    options: lineOpts("% below my peak", { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { max: 0, ticks: { callback: v => v.toFixed(1) + "%" } } } }) });
+}
+
+/* ---------------- section 2: backtest ---------------- */
+function renderBacktest(history) {
+  const runs = {
+    me: simulate(history, myPolicy),
+    hold: simulate(history, () => 0),
+    random_trader: randomAvg(history, -1, 1),
+    random_buyer: randomAvg(history, 0, 1),
+    random_seller: randomAvg(history, -1, 0)
+  };
+  const order = ["me", "random_trader", "random_buyer", "random_seller", "hold"];
+  const labels = history.map(r => r.t);
+  new Chart(document.getElementById("btPerf"), { type: "line",
+    data: { labels, datasets: order.map(k => ({ label: LABEL[k], data: runs[k].map(v => v / runs[k][0] * 100),
+      borderColor: C[k], backgroundColor: C[k], borderWidth: k === "me" ? 3 : 1.75, borderDash: k === "hold" ? [5, 4] : [] })) },
+    options: lineOpts("Index (start = 100)", { scales: { x: { title: { display: true, text: "Market tick" }, grid: { display: false }, ticks: { maxTicksLimit: 8 } } } }) });
+
+  const S = Object.fromEntries(order.map(k => [k, stats(runs[k])]));
+  new Chart(document.getElementById("btDD"), { type: "line",
+    data: { labels, datasets: [
+      { label: "Me", data: S.me.dd, borderColor: C.me, backgroundColor: C.me + "22", fill: true, borderWidth: 2 },
+      { label: "Do nothing", data: S.hold.dd, borderColor: C.hold, borderDash: [5, 4], borderWidth: 1.75 } ] },
+    options: lineOpts("% below own peak", { scales: { x: { title: { display: true, text: "Market tick" }, grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { max: 0, ticks: { callback: v => v + "%" } } } }) });
+
+  document.getElementById("bt-table").innerHTML = order.map(k => {
+    const s = S[k], ratio = s.mdd < 0 ? s.ret / -s.mdd : Infinity;
+    return `<tr class="${k === "me" ? "me" : ""}"><td><span class="swatch" style="background:${C[k]}"></span>${LABEL[k]}${k === "me" ? " (my rules)" : ""}</td>
+      <td class="num">${fmt(s.final)}</td><td class="num">${pct(s.ret)}</td><td class="num">${s.mdd.toFixed(1)}%</td>
+      <td class="num">${s.vol.toFixed(2)}%</td><td class="num">${isFinite(ratio) ? ratio.toFixed(1) : "–"}</td></tr>`;
   }).join("");
 }
 
-Promise.all([getJSON(MARKET_URL), getJSON(LEADERBOARD_URL), getText(REPO + "value_history.csv"), getText(REPO + "decision_log.csv")])
-  .then(([market, board, histText, logText]) => {
-    document.getElementById("updated").textContent = "Market data generated at " + board.generated_at + " · refresh the page to update";
+/* ---------------- section 3: signals ---------------- */
+const RULE = {
+  A: ["Mean-reversion", "Oscillates around a stable level. Buy when unusually low, sell when unusually high, hold in between."],
+  B: ["Trend-following", "Rising over the long term. Hold a full position (50% of wealth) while the 96-tick trend is up."],
+  C: ["Stay out", "Falling over the long term. Hold nothing while the 96-tick trend is down."]
+};
+function renderSignals(history, holdings, logRows) {
+  const wrap = document.getElementById("signals");
+  const prod = holdings.products || holdings;
+  const last = history[history.length - 1];
+  const total = holdings.money + P.reduce((s, p) => s + (+prod[p] || 0) * last[p], 0);
+  P.forEach(p => {
+    const prices = history.map(r => r[p]);
+    const cur = (+prod[p] || 0) * last[p] / total;
+    const sig = targetShare(prices, p, cur);
+    const lastDec = [...logRows].reverse().find(r => r.product === p);
+    const s = lastDec ? +lastDec.signal : 0;
+    const act = s > 0 ? ["buy", "▲ BUY " + Math.round(s * 100)] : s < 0 ? ["sell", "▼ SELL " + Math.round(-s * 100)] : ["hold", "■ HOLD"];
+    const zPos = sig.z == null ? 50 : clip((sig.z + 2.5) / 5, 0, 1) * 100;
+    const trendTxt = sig.trend == null ? (p === "A" ? "none (by design)" : "–") : pct(sig.trend * 100) + " / 96 ticks";
+    const card = document.createElement("div"); card.className = "card";
+    card.innerHTML = `
+      <div class="sig-head"><div><h3>Product ${p} · ${RULE[p][0]}</h3><div class="sub" style="margin:0">Last price <b style="color:var(--ink)">${last[p].toFixed(3)}</b></div></div>
+        <span class="action ${act[0]}">${act[1]}</span></div>
+      <div class="gauge"><div class="dot" style="left:${zPos}%"></div></div>
+      <div class="gauge-labels"><span>unusually low</span><span>normal</span><span>unusually high</span></div>
+      <div class="facts"><span>z-score <b>${sig.z == null ? "–" : sig.z.toFixed(2)}</b></span><span>trend <b>${trendTxt}</b></span><span>held <b>${(cur * 100).toFixed(0)}%</b> of wealth</span></div>
+      <canvas id="sig${p}" height="170"></canvas>
+      <div class="rule">${RULE[p][1]}</div>`;
+    wrap.appendChild(card);
 
-    // headline KPIs from the live leaderboard
-    const lb = board.leaderboard;
-    const meIdx = lb.findIndex(r => r.id === MY_ID);
-    const me = lb[meIdx], rt = lb.find(r => r.id === "random_trader");
-    if (me) {
-      document.getElementById("k-value").textContent = fmt(me.total_value);
-      document.getElementById("k-rank").textContent = (meIdx + 1) + " / " + lb.length;
-      const gap = me.total_value - rt.total_value;
-      const el = document.getElementById("k-gap");
-      el.textContent = (gap >= 0 ? "+" : "") + fmt(gap);
-      el.style.color = gap >= 0 ? "#1a7f37" : "#cf222e";
-    }
+    const w = WINDOW[p], SHOW = 150, mid = [], up = [], low = [];
+    prices.forEach((_, i) => { if (i + 1 < w) { mid.push(null); up.push(null); low.push(null); return; }
+      const win = prices.slice(i + 1 - w, i + 1), m = mean(win), sd = std(win); mid.push(m); up.push(m + K * sd); low.push(m - K * sd); });
+    const cut = a => a.slice(-SHOW);
+    new Chart(document.getElementById("sig" + p), { type: "line",
+      data: { labels: cut(history.map(r => r.t)), datasets: [
+        { label: "Price", data: cut(prices), borderColor: "#e8ecf4", borderWidth: 2 },
+        { label: `Average (${w})`, data: cut(mid), borderColor: C.me, borderWidth: 1.5 },
+        { label: "Normal range", data: cut(up), borderColor: "#56627a", borderWidth: 1, borderDash: [4, 4], backgroundColor: "rgba(51,140,237,0.12)", fill: "+1" },
+        { label: "_low", data: cut(low), borderColor: "#56627a", borderWidth: 1, borderDash: [4, 4] } ] },
+      options: lineOpts("Price", { plugins: { legend: { position: "top", align: "start", labels: { filter: i => !i.text.startsWith("_") } },
+        tooltip: { filter: i => !i.dataset.label.startsWith("_"), callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y.toFixed(3)}` } } },
+        scales: { x: { title: { display: true, text: "Market tick" }, grid: { display: false }, ticks: { maxTicksLimit: 6, maxRotation: 0 } } } }) });
+  });
+}
 
-    const hist = parseCSV(histText);
-    if (hist.length) { perfChart(hist); riskChart(hist); }
-    else document.getElementById("err").textContent = "No value history yet — it fills in automatically every market tick.";
+/* ---------------- section 4: log ---------------- */
+function renderLog(rows) {
+  const body = document.getElementById("log");
+  const draw = f => {
+    const list = rows.slice().reverse().filter(r => f === "all" ? true : f === "trades" ? +r.signal !== 0 : r.product === f).slice(0, 150);
+    body.innerHTML = list.length ? list.map(r => { const s = +r.signal;
+      const b = s > 0 ? `<span class="badge buy">▲ BUY ${Math.round(s * 100)}</span>` : s < 0 ? `<span class="badge sell">▼ SELL ${Math.round(-s * 100)}</span>` : `<span class="badge hold">■ HOLD</span>`;
+      return `<tr><td>${shortTime(r.updated_at)}</td><td>${r.product}</td><td class="num">${(+r.price).toFixed(3)}</td><td>${b}</td><td>${r.reason}</td></tr>`; }).join("")
+      : '<tr><td colspan="5">No decisions recorded yet.</td></tr>';
+  };
+  document.querySelectorAll("#filters button").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll("#filters button").forEach(b => b.classList.remove("on")); btn.classList.add("on"); draw(btn.dataset.p); });
+  draw("all");
+}
 
-    ["A", "B", "C"].forEach(p => signalChart("sig" + p, p, market.history));
-    logTable(parseCSV(logText));
+/* ---------------- load everything ---------------- */
+Promise.all([getJSON(MARKET_URL), getJSON(LEADERBOARD_URL), getJSON(HOLDINGS_URL), getText(REPO + "value_history.csv"), getText(REPO + "decision_log.csv")])
+  .then(([market, board, holdings, histText, logText]) => {
+    const hist = histText ? parseCSV(histText) : [], log = logText ? parseCSV(logText) : [];
+    const steps = [() => renderLive(board, holdings, market, hist), () => renderBacktest(market.history),
+                   () => renderSignals(market.history, holdings, log), () => renderLog(log)];
+    steps.forEach(f => { try { f(); } catch (e) { document.getElementById("err").textContent += " " + e.message; console.error(e); } });
   })
   .catch(e => { document.getElementById("err").textContent = "Could not load data: " + e.message; });
 </script>
