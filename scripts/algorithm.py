@@ -1,6 +1,7 @@
 import json, time, os
 import requests
 
+# Fill these in with the URLs the organizer gave you when they registered you:
 MARKET_URL = "https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/docs/data/market.json"
 HOLDINGS_URL = "http://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main/traders/e2606220/holdings.json"
 
@@ -9,12 +10,13 @@ MIN_MONEY_RESERVE = 50 # never let a buy signal spend below this much money
 # ---------------------------------------------------------------------------
 # My strategy settings (chosen from the observed price history)
 #   A: oscillates around a stable mean, wave of ~48 ticks -> mean-reversion
-#   B: rising trend                                        -> keep a core position, buy the dips
+#   B: rising trend                                        -> hold a full position, ride the trend
 #   C: falling trend, wave of ~24 ticks                    -> stay out
 # ---------------------------------------------------------------------------
 WINDOW = {"A": 48, "B": 48, "C": 24}   # one full wave, so the average cancels the wave out
-MAX_SHARE = {"A": 0.6, "B": 0.4, "C": 0.0}  # max share of my total wealth in each product (no all-in)
-K = 1.0                                # band width: "unusual" = more than 1 std from the average
+TREND_WINDOW = 96                      # long-term trend for B and C (several waves, so one dip doesn't flip it)
+MAX_SHARE = {"A": 0.5, "B": 0.5, "C": 0.0}  # max share of my total wealth in each product (no all-in)
+K = 0.75                               # band width: "unusual" = more than 0.75 std from the average
 
 
 def fetch_json(url):
@@ -55,7 +57,6 @@ def target_share(prices, product, current_share):
         return current_share, "price flat, keep position"
 
     z = (prices[-1] - avg) / sd                    # Bollinger position: how unusual is the price?
-    trend = (avg - mean(prices[-2 * w:-w])) / avg  # this wave's average vs the previous one
     cap = MAX_SHARE[product]
 
     if product == "A":                             # no trend -> pure mean-reversion
@@ -65,15 +66,16 @@ def target_share(prices, product, current_share):
             return 0.0, f"price high (z={z:.2f}) -> sell, expect return to average"
         return current_share, f"price normal (z={z:.2f}) -> keep position"
 
-    if trend <= 0:                                 # falling product -> stay out
-        return 0.0, f"downtrend ({trend:+.1%} per wave) -> hold nothing"
+    tw = TREND_WINDOW
+    if len(prices) < 2 * tw:
+        return current_share, "not enough history for the long-term trend, keep position"
+    trend = (mean(prices[-tw:]) - mean(prices[-2 * tw:-tw])) / avg  # last 96 ticks vs the 96 before
 
-    # rising product: core position (half the cap), more on dips, trim on spikes
-    if z < -K:
-        return cap, f"uptrend + dip (z={z:.2f}) -> buy more"
-    if z > K:
-        return cap * 0.5, f"uptrend + spike (z={z:.2f}) -> trim to core"
-    return max(current_share, cap * 0.5), f"uptrend ({trend:+.1%}) -> keep core position"
+    if trend <= 0:                                 # falling product -> stay out
+        return 0.0, f"downtrend ({trend:+.1%} over {tw} ticks) -> hold nothing"
+
+    # rising product: hold the full position and ride the trend
+    return cap, f"uptrend ({trend:+.1%} over {tw} ticks, z={z:.2f}) -> hold full position"
 
 
 def compute_signal(prices, product, holdings, total_value):
