@@ -209,3 +209,6 @@ updated_at,product,price,signal,reason
 2026-12-21T07:25:54Z,A,5.3963,-1.0,"price high (z=0.95) -> sell, expect return to average"
 2026-12-21T07:25:54Z,B,11.7979,0.0,"uptrend (+7.4% over 96 ticks, z=0.51) -> hold full position"
 2026-12-21T07:25:54Z,C,0.8784,0.0,"downtrend (-59.3% over 96 ticks) -> hold nothing"
+2026-12-21T16:59:24Z,A,5.3925,-1.0,"price high (z=0.94) -> sell, expect return to average"
+2026-12-21T16:59:24Z,B,12.1007,-0.116,"uptrend (+7.4% over 96 ticks, z=1.49) -> hold full position"
+2026-12-21T16:59:24Z,C,0.8872,0.0,"downtrend (-59.7% over 96 ticks) -> hold nothing"
