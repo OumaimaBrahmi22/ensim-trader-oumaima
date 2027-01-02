@@ -347,3 +347,6 @@ updated_at,product,price,signal,reason
 2027-01-02T03:45:16Z,A,5.6245,-1.0,"price high (z=1.55) -> sell, expect return to average"
 2027-01-02T03:45:16Z,B,13.4352,0.062,"uptrend (+7.4% over 96 ticks, z=0.35) -> hold full position"
 2027-01-02T03:45:16Z,C,0.5322,0.0,"downtrend (-79.7% over 96 ticks) -> hold nothing"
+2027-01-02T10:55:18Z,A,5.4964,-1.0,"price high (z=1.25) -> sell, expect return to average"
+2027-01-02T10:55:18Z,B,13.3386,0.0,"uptrend (+7.4% over 96 ticks, z=0.18) -> hold full position"
+2027-01-02T10:55:18Z,C,0.5523,0.0,"downtrend (-80.5% over 96 ticks) -> hold nothing"
